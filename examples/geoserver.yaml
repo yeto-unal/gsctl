@@ -1,0 +1,43 @@
+apiVersion: gsctl/v1
+workspaces:
+  - name: defense_gis
+    isolated: false
+    defaultWorkspace: true
+    styles:
+      - name: radar_sites
+        file: styles/radar_sites.sld
+        format: sld
+    datastores:
+      - name: postgis_main
+        type: postgis
+        enabled: true
+        description: Primary PostGIS spatial database
+        connection:
+          host: ${POSTGIS_HOST:-localhost}
+          port: "5432"
+          database: ${POSTGIS_DB:-gisdb}
+          schema: public
+          user: ${POSTGIS_USER:-postgres}
+          password: ${POSTGIS_PASSWORD}
+        layers:
+          - name: radar_stations
+            nativeName: radar_stations
+            title: Active Radar Stations
+            abstract: Ground radar locations for coverage analysis
+            srs: EPSG:4326
+            enabled: true
+            advertised: true
+            defaultStyle: radar_sites
+    coveragestores:
+      - name: elevation_dem
+        type: GeoTIFF
+        url: file:data/dem/turkey_dem.tif
+        enabled: true
+        description: 30m Digital Elevation Model
+        layers:
+          - name: turkey_dem
+            nativeName: turkey_dem
+            title: Turkey DEM
+            srs: EPSG:4326
+            enabled: true
+            advertised: true
