@@ -61,8 +61,10 @@ class GeoServerLiveIT {
     @Container
     static GenericContainer<?> geoserver = new GenericContainer<>("docker.osgeo.org/geoserver:2.26.2")
             .withExposedPorts(8080)
-            .withEnv("SKIP_DEMO_DATA", "true")
-            .waitingFor(Wait.forHttp("/geoserver/web/").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(3)));
+            .waitingFor(Wait.forHttp("/geoserver/rest/about/version.json")
+                    .withBasicCredentials("admin", "geoserver")
+                    .forStatusCode(200)
+                    .withStartupTimeout(Duration.ofMinutes(3)));
 
     @Test
     void fullPlanApplyIdempotencyAndExportLifecycle(@TempDir Path tempDir) throws Exception {
@@ -79,11 +81,12 @@ class GeoServerLiveIT {
         assertThat(initialPlan.createCount()).isEqualTo(2);
 
         ApplyResult applyResult = new ApplyEngine().apply(initialPlan, client, false);
+        assertThat(applyResult.failures()).isEmpty();
         assertThat(applyResult.isSuccess()).isTrue();
 
         // Idempotency verification against live GeoServer
         ExecutionPlan secondPlan = differ.plan(desired, client, false);
-        assertThat(secondPlan.isEmpty()).isTrue();
+        assertThat(secondPlan.changes()).isEmpty();
 
         // Export verification
         Path exported = tempDir.resolve("exported.yaml");

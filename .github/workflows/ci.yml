@@ -19,8 +19,5 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Run unit tests and package
-        run: mvn -B test package
-
-      - name: Run live GeoServer integration tests (Testcontainers)
-        run: mvn -B failsafe:integration-test failsafe:verify
+      - name: Build, package, and run unit + live GeoServer integration tests
+        run: mvn -B verify

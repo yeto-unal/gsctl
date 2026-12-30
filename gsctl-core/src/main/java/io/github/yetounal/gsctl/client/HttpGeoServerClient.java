@@ -151,7 +151,9 @@ public final class HttpGeoServerClient implements GeoServerClient {
 
     private Optional<String> getStyleContent(String workspace, String styleName, String format) {
         String accept = contentTypeForStyle(format);
-        HttpResponse<String> resp = send("GET", "/workspaces/" + enc(workspace) + "/styles/" + enc(styleName), null, null, accept);
+        String ext = extensionFor(format);
+        HttpResponse<String> resp = send("GET", "/workspaces/" + enc(workspace) + "/styles/" + enc(styleName) + "." + ext,
+                null, null, accept);
         if (resp.statusCode() == 404) {
             return Optional.empty();
         }
@@ -161,23 +163,27 @@ public final class HttpGeoServerClient implements GeoServerClient {
 
     @Override
     public void createStyle(String workspace, StyleSpec spec) {
+        if (spec.resolvedContent() != null && !spec.resolvedContent().isBlank()) {
+            String contentType = contentTypeForStyle(spec.format());
+            expectSuccess(send("POST", "/workspaces/" + enc(workspace) + "/styles?name=" + enc(spec.name()) + "&raw=true",
+                    spec.resolvedContent(), contentType, JSON),
+                    "Failed to create style " + workspace + ":" + spec.name());
+            return;
+        }
+
         ObjectNode body = mapper.createObjectNode();
         ObjectNode style = body.putObject("style");
         style.put("name", spec.name());
         style.put("filename", spec.name() + "." + extensionFor(spec.format()));
-        expectSuccess(send("POST", "/workspaces/" + enc(workspace) + "/styles.json", body.toString(), JSON, JSON),
+        expectSuccess(send("POST", "/workspaces/" + enc(workspace) + "/styles", body.toString(), JSON, JSON),
                 "Failed to create style metadata " + workspace + ":" + spec.name());
-
-        if (spec.resolvedContent() != null && !spec.resolvedContent().isBlank()) {
-            updateStyle(workspace, spec);
-        }
     }
 
     @Override
     public void updateStyle(String workspace, StyleSpec spec) {
         String contentType = contentTypeForStyle(spec.format());
         String content = spec.resolvedContent() == null ? "" : spec.resolvedContent();
-        expectSuccess(send("PUT", "/workspaces/" + enc(workspace) + "/styles/" + enc(spec.name()),
+        expectSuccess(send("PUT", "/workspaces/" + enc(workspace) + "/styles/" + enc(spec.name()) + "?raw=true",
                 content, contentType, JSON),
                 "Failed to upload style content " + workspace + ":" + spec.name());
     }
